@@ -1,15 +1,56 @@
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
-public class Main {
-    public static void main(String[] args) {
-        //TIP Press <shortcut actionId="ShowIntentionActions"/> with your caret at the highlighted text
-        // to see how IntelliJ IDEA suggests fixing it.
-        System.out.printf("Hello and welcome!");
+import concurrency.SimulateurPeage;
+import core.Peage;
+import persistence.PassageDAO;
+import persistence.PassageEnregistre;
+import persistence.StatistiquesSession;
+import ui.MainFrame;
 
-        for (int i = 1; i <= 5; i++) {
-            //TIP Press <shortcut actionId="Debug"/> to start debugging your code. We have set one <icon src="AllIcons.Debugger.Db_set_breakpoint"/> breakpoint
-            // for you, but you can always add more by pressing <shortcut actionId="ToggleLineBreakpoint"/>.
-            System.out.println("i = " + i);
-        }
+import javax.swing.SwingUtilities;
+
+public class Main {
+
+    public static void main(String[] args) {
+
+        Peage peage = new Peage();
+        PassageDAO passageDAO = new PassageDAO();
+        SimulateurPeage simulateur = new SimulateurPeage(peage, passageDAO);
+
+        SwingUtilities.invokeLater(() -> {
+            MainFrame frame = new MainFrame(peage);
+            peage.addListener(frame);
+
+            frame.setOnDemarrer(() -> {
+                int capacite = frame.getCapaciteFileDemandee();
+                peage.setCapaciteMax(capacite);   // borne la file (tampon borne)
+                frame.setCapaciteFile(capacite);  // aligne l'affichage
+                simulateur.demarrer(frame.getNombreGuichetsDemandes());
+            });
+            frame.setOnArreter(simulateur::arreter);
+
+            // Reset : vide la base ET l'etat en memoire ET l'affichage.
+            frame.setOnReset(() -> {
+                passageDAO.viderHistorique();
+                peage.reinitialiser();
+                frame.reinitialiserAffichage();
+            });
+
+            // Charger depuis la base : relit les statistiques et l'historique, met a jour l'IHM.
+            Runnable chargerDepuisBase = () -> {
+                StatistiquesSession stats = passageDAO.getStatistiques();
+                peage.charger(stats.solde(), stats.total(), stats.attenteMoyenneSecondes());
+                frame.afficherStatistiques(stats.total(), stats.solde(),
+                        stats.attenteMoyenneSecondes());
+                frame.viderHistorique();
+                for (PassageEnregistre p : passageDAO.getTousLesPassages()) {
+                    frame.ajouterLigneHistorique(p.immatriculation(), p.typeVehicule(),
+                            p.montant(), p.idGuichet(), p.dateArrivee(), p.datePassage());
+                }
+            };
+
+            frame.setVisible(true);
+
+            // Chargement AUTOMATIQUE au demarrage.
+            chargerDepuisBase.run();
+        });
     }
 }

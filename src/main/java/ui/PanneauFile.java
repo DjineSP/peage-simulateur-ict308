@@ -1,38 +1,51 @@
 package ui;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JProgressBar;
+import javax.swing.SwingUtilities;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import java.awt.BorderLayout;
+import java.awt.Color;
 
+// PanneauFile est une classe Java qui représente le panneau d'affichage de la file d'attente de l'interface utilisateur graphique (IHM) de l'application de péage. Elle hérite de JPanel et contient un JLabel pour le titre et un JProgressBar pour visualiser la taille actuelle de la file d'attente par rapport à sa capacité maximale.
 public class PanneauFile extends JPanel {
 
-    private JProgressBar progressBar;
-    private JLabel labelSolde;
+    private static final int CAPACITE_PAR_DEFAUT = 20;
+
+    private int capacite = CAPACITE_PAR_DEFAUT;
+
+    private final JLabel labelTitre = new JLabel();
+    private final JProgressBar progressBar = new JProgressBar(0, CAPACITE_PAR_DEFAUT);
 
     public PanneauFile() {
-        // Organisation verticale simple
-        setLayout(new GridLayout(2, 1, 10, 10));
-        setBorder(BorderFactory.createTitledBorder("État de la File d'Attente"));
+        setLayout(new BorderLayout(6, 6));
+        setBackground(Color.WHITE);
+        setBorder(new CompoundBorder(
+                new LineBorder(new Color(0xC9C9C9)),
+                new EmptyBorder(10, 10, 10, 10)));
 
-        //  Configuration de la barre de progression
-        progressBar = new JProgressBar(0, 50);
-        progressBar.setStringPainted(true);
-        progressBar.setString("File vide (0 véhicule)");
+        add(labelTitre, BorderLayout.NORTH);
+        add(progressBar, BorderLayout.CENTER);
 
-        labelSolde = new JLabel("Solde actuel : 0 FCFA", SwingConstants.CENTER);
-        labelSolde.setFont(new Font("Arial", Font.BOLD, 16));
-        labelSolde.setForeground(new Color(34, 139, 34));
-
-        // Ajout des composants dans le panneau
-        add(progressBar);
-        add(labelSolde);
+        setTailleFile(0);
     }
 
-    //  Sécurisation avec invokeLater
-    public void actualiserDonnees(int tailleFile, double soldeCaisse) {
+    // Met à jour la capacité maximale de la file (appelé par l'IHM).
+    public void setCapacite(int capacite) {
         SwingUtilities.invokeLater(() -> {
-            progressBar.setValue(tailleFile);
-            progressBar.setString(tailleFile + " véhicule(s) en attente");
-            labelSolde.setText(String.format("Solde actuel : %.0f FCFA", soldeCaisse));
+            this.capacite = capacite;
+            progressBar.setMaximum(capacite);
+        });
+    }
+
+    public void setTailleFile(int tailleFile) {
+        SwingUtilities.invokeLater(() -> {
+            int valeur = Math.min(tailleFile, capacite);
+            progressBar.setValue(valeur);
+            labelTitre.setText("File d'attente au péage - " + tailleFile + " véhicule(s) en attente");
         });
     }
 }

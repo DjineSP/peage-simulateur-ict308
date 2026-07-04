@@ -1,119 +1,109 @@
 package ui;
 
-import javax.swing.*;
-import java.awt.*;
+import core.FileAttenteListener;
+import core.Peage;
+import core.Vehicule;
 
-public class MainFrame extends JFrame {
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import java.time.LocalDateTime;
 
-    private PanneauFile panneauFile;
-    private PanneauStatistique panneauStatistique;
-    private Timer simulateurAutomatique;
+// MainFrame est la classe principale de l'interface utilisateur graphique (IHM) de l'application de péage. Elle hérite de JFrame et implémente l'interface FileAttenteListener pour recevoir des notifications sur les changements dans la file d'attente et le traitement des véhicules.
+public class MainFrame extends JFrame implements FileAttenteListener {
 
-    public MainFrame() {
-        // Configuration de la fenêtre principale
-        setTitle("Simulateur de Péage Routier - Axe Yaounde-Douala");
-        setSize(600, 550);
+    private final PanneauStatistiques panneauStatistiques = new PanneauStatistiques();
+    private final PanneauFile panneauFile = new PanneauFile();
+    private final PanneauHistorique panneauHistorique = new PanneauHistorique();
+    private final PanneauCommandes panneauCommandes = new PanneauCommandes();
+
+    private final Peage peage;
+
+    public MainFrame(Peage peage) {
+        super("Simulateur de Péage - Axe Yaoundé-Douala");
+        this.peage = peage;
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(720, 560);
         setLocationRelativeTo(null);
+
+        JPanel centre = new JPanel(new GridLayout(2, 1, 0, 10));
+        centre.add(panneauFile);
+        centre.add(panneauHistorique);
+
         setLayout(new BorderLayout(10, 10));
-
-        // 2. Barre de contrôle supérieure
-        JPanel barreControle = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
-        barreControle.setBorder(BorderFactory.createEtchedBorder());
-
-        JButton btnDemarrer = new JButton("▶ Démarrer");
-        JButton btnPause = new JButton("⏸ Pause");
-        JButton btnArreter = new JButton("⏹ Arrêter");
-
-        // Style des boutons
-        btnDemarrer.setBackground(new Color(46, 139, 87));
-        btnDemarrer.setForeground(Color.WHITE);
-        btnPause.setBackground(new Color(218, 165, 32));
-        btnPause.setForeground(Color.WHITE);
-        btnArreter.setBackground(new Color(178, 34, 34));
-        btnArreter.setForeground(Color.WHITE);
-
-        barreControle.add(btnDemarrer);
-        barreControle.add(btnPause);
-        barreControle.add(btnArreter);
-
-        add(barreControle, BorderLayout.NORTH);
-
-        // Zone centrale contenant
-        JPanel zoneCentrale = new JPanel(new GridLayout(2, 1, 0, 10));
-        panneauFile = new PanneauFile();
-        panneauStatistique = new PanneauStatistique();
-
-        zoneCentrale.add(panneauFile);
-        zoneCentrale.add(panneauStatistique);
-        add(zoneCentrale, BorderLayout.CENTER);
-
-        simulateurAutomatique = new Timer(800, e -> {
-            int fausseTailleFile = (int) (Math.random() * 45);
-            double fauxSoldeGlobal = Math.random() * 400000;
-
-            panneauFile.actualiserDonnees(fausseTailleFile, fauxSoldeGlobal);
-
-            int vG1 = (int) (Math.random() * 30);
-            int vG2 = (int) (Math.random() * 30);
-            panneauStatistique.actualiserStatistiques(0, vG1, vG1 * 1200);
-            panneauStatistique.actualiserStatistiques(1, vG2, vG2 * 2800);
-        });
-
-        // Action du bouton DEMARRER
-        btnDemarrer.addActionListener(e -> {
-            simulateurAutomatique.start();
-            btnDemarrer.setEnabled(false);
-            btnPause.setEnabled(true);
-        });
-
-        // Action du bouton PAUSE
-        btnPause.addActionListener(e -> {
-            simulateurAutomatique.stop();
-            btnDemarrer.setEnabled(true);
-            btnPause.setEnabled(false);
-        });
-
-        // Action du bouton ARRETER
-        btnArreter.addActionListener(e -> {
-            simulateurAutomatique.stop();
-            btnDemarrer.setEnabled(true);
-            btnPause.setEnabled(true);
-
-            // Remise à zéro visuelle
-            panneauFile.actualiserDonnees(0, 0.0);
-            panneauStatistique.actualiserStatistiques(0, 0, 0.0);
-            panneauStatistique.actualiserStatistiques(1, 0, 0.0);
-
-            // Fenêtre pop-up pour montrer la connexion avec le module Persistance
-            JOptionPane.showMessageDialog(this,
-                    "Simulation stoppée.\nSauvegarde de l'état du péage dans MySQL réussie (via EtatPeageDAO) !",
-                    "Persistance & Données",
-                    JOptionPane.INFORMATION_MESSAGE);
-        });
-
-        // Bouton de test manuel
-        JButton boutonTestManuel = new JButton("Simuler un passage unique (Clic Manuel)");
-        boutonTestManuel.setFont(new Font("Arial", Font.ITALIC, 12));
-
-        boutonTestManuel.addActionListener(e -> {
-            int fausseTailleFile = (int) (Math.random() * 45);
-            double fauxSoldeGlobal = Math.random() * 400000;
-            panneauFile.actualiserDonnees(fausseTailleFile, fauxSoldeGlobal);
-
-            int vG1 = (int) (Math.random() * 30);
-            int vG2 = (int) (Math.random() * 30);
-            panneauStatistique.actualiserStatistiques(0, vG1, vG1 * 1200);
-            panneauStatistique.actualiserStatistiques(1, vG2, vG2 * 2800);
-        });
-
-        add(boutonTestManuel, BorderLayout.SOUTH);
+        add(panneauStatistiques, BorderLayout.NORTH);
+        add(centre, BorderLayout.CENTER);
+        add(panneauCommandes, BorderLayout.SOUTH);
     }
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            MainFrame fenetre = new MainFrame();
-            fenetre.setVisible(true);
-        });
+    // Branche l'action du bouton Demarrer (fournie par Main a l'integration).
+    public void setOnDemarrer(Runnable action) {
+        panneauCommandes.setOnDemarrer(action);
+    }
+
+    // Branche l'action du bouton Arreter (fournie par Main a l'integration).
+    public void setOnArreter(Runnable action) {
+        panneauCommandes.setOnArreter(action);
+    }
+
+    // Branche l'action du bouton Reset (fournie par Main).
+    public void setOnReset(Runnable action) {
+        panneauCommandes.setOnReset(action);
+    }
+
+    // Remet toute l'IHM a zero (apres un Reset).
+    public void reinitialiserAffichage() {
+        panneauFile.setTailleFile(0);
+        panneauStatistiques.setVehiculesTraites(0);
+        panneauStatistiques.setSoldeCaisse(0);
+        panneauStatistiques.setAttenteMoyenne(0);
+        panneauHistorique.vider();
+    }
+
+    // Affiche des statistiques relues en base (chargement automatique).
+    public void afficherStatistiques(long total, double solde, double attenteSecondes) {
+        panneauStatistiques.setVehiculesTraites((int) total);
+        panneauStatistiques.setSoldeCaisse(solde);
+        panneauStatistiques.setAttenteMoyenne(attenteSecondes);
+    }
+
+    // Vide l'historique affiche (avant de recharger depuis la base).
+    public void viderHistorique() {
+        panneauHistorique.vider();
+    }
+
+    // Ajoute une ligne d'historique relue en base (le plus recent en premier).
+    public void ajouterLigneHistorique(String immat, String type, double montant,
+                                       int idGuichet, LocalDateTime dateArrivee,
+                                       LocalDateTime datePassage) {
+        panneauHistorique.ajouterLigneEnBas(immat, type, montant, idGuichet,
+                dateArrivee, datePassage);
+    }
+
+    public int getNombreGuichetsDemandes() {
+        return panneauCommandes.getNombreGuichets();
+    }
+
+    public int getCapaciteFileDemandee() {
+        return panneauCommandes.getCapaciteFile();
+    }
+
+    /** Aligne la barre de progression de la file sur la capacite choisie. */
+    public void setCapaciteFile(int capacite) {
+        panneauFile.setCapacite(capacite);
+    }
+
+    @Override
+    public void onFileChanged(int tailleFile, double soldeCaisse) {
+        panneauFile.setTailleFile(tailleFile);
+        panneauStatistiques.setSoldeCaisse(soldeCaisse);
+    }
+
+    @Override
+    public void onVehiculeTraite(Vehicule v, int idGuichet) {
+        panneauStatistiques.setVehiculesTraites((int) peage.getTotalVehiculesTraites());
+        panneauStatistiques.setAttenteMoyenne(peage.getAttenteMoyenneSecondes());
+        panneauHistorique.ajouterPassage(v, idGuichet, v.calculerTarif());
     }
 }

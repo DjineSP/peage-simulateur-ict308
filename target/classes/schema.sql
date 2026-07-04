@@ -1,0 +1,12 @@
+CREATE DATABASE IF NOT EXISTS peage_db;
+USE peage_db;
+
+CREATE TABLE IF NOT EXISTS historique_passages (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    immatriculation VARCHAR(10) NOT NULL,
+    type_vehicule VARCHAR(20) NOT NULL,
+    montant DOUBLE NOT NULL,
+    id_guichet INT NOT NULL,
+    date_arrivee DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    date_passage DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
